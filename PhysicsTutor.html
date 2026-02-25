@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ФизикаТьютор Pro — Интеллектуалды AI Тьютор</title>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#060914; --bg2:#0a0e1e; --bg3:#0f1428;
+  --gold:#f0c040; --gold2:#b8860b; --gold3:#fde68a;
+  --blue:#818cf8; --green:#34d399; --red:#f87171;
+  --cyan:#38bdf8; --purple:#c084fc;
+  --text:#dde3f0; --muted:#6b7fa0; --dim:#2d3a55;
+  --border:rgba(218,165,32,0.15);
+}
+body{background:var(--bg);color:var(--text);font-family:'Crimson Pro',Georgia,serif;min-height:100vh;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:rgba(218,165,32,0.25);border-radius:2px;}
+button{font-family:'Crimson Pro',Georgia,serif;cursor:pointer;transition:all 0.15s;}
+textarea,input,select{font-family:'Crimson Pro',Georgia,serif;color:var(--text);}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fade-in{animation:fadeIn 0.35s ease forwards;}
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="module">
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+const PROBLEMS = [
+  {id:1,topic:"Гук заңы",sub:"Серпімділік",text:"Серіппенің қаттылық коэффициенті k = 200 Н/м. Серіппе x = 0.05 м-ге созылған. Серіппенің серпімділік күшін табыңыз.",diff:"Оңай",answer:"F = 10 Н"},
+  {id:2,topic:"Ом заңы",sub:"Электр",text:"Тізбекке U = 220 В кернеу берілген, кедергі R = 44 Ом. Ток күшін және тізбектегі қуатты табыңыз.",diff:"Орта",answer:"I = 5 А, P = 1100 Вт"},
+  {id:3,topic:"Кинематика",sub:"Механика",text:"Дене v₀ = 0 бастапқы жылдамдықпен, a = 3 м/с² үдеумен t = 5 с қозғалады. Жүрілген жолды және соңғы жылдамдықты табыңыз.",diff:"Орта",answer:"s = 37.5 м, v = 15 м/с"},
+  {id:4,topic:"Ньютон II заңы",sub:"Динамика",text:"Массасы m = 4 кг тегіс бетте F = 20 Н горизонталь күш әсер етеді, үйкеліс коэффициенті μ = 0.3. Дененің үдеуін табыңыз.",diff:"Қиын",answer:"a ≈ 2.06 м/с²"},
+  {id:5,topic:"Энергия",sub:"Энергия",text:"Массасы m = 2 кг дене h = 10 м биіктіктен еркін түседі. Жерге жеткендегі жылдамдығы мен кинетикалық энергиясын табыңыз.",diff:"Оңай",answer:"v ≈ 14 м/с, Ek = 196 Дж"},
+  {id:6,topic:"Кулон заңы",sub:"Электростатика",text:"Екі нүктелік заряд q₁ = 2·10⁻⁶ Кл және q₂ = 3·10⁻⁶ Кл, олардың арасы r = 0.1 м. Өзара әсер күшін табыңыз.",diff:"Орта",answer:"F ≈ 5.4 Н"},
+];
+
+const FORMULA_DB = {
+  "Гук":    {f:"F = k · x",     m:"Серіппе серпімділік күші созылуға пропорционал",  o:"Роберт Гук, 1660",   v:"k — қаттылық (Н/м), x — созылу (м), F — күш (Н)"},
+  "Ом":     {f:"I = U / R",     m:"Ток кернеуге пропорционал, кедергіге кері",        o:"Георг Ом, 1827",    v:"U — кернеу (В), R — кедергі (Ом), I — ток (А)"},
+  "Ньютон": {f:"F = m · a",     m:"Нәтижелі күш массаға және үдеуге тең",            o:"Исаак Ньютон, 1687", v:"m — масса (кг), a — үдеу (м/с²), F — күш (Н)"},
+  "Кинема": {f:"s = v₀t + at²/2", m:"Жүрілген жол уақыт бойынша есептеледі",          o:"Галилей, XVII ғ.",   v:"v₀ — бастапқы жылд., a — үдеу, t — уақыт (с)"},
+  "Энерги": {f:"Ek = mv²/2",    m:"Қозғалыстағы дененің жұмыс атқару қабілеті",      o:"Энергия сақталу заңы", v:"m — масса (кг), v — жылдамдық (м/с)"},
+  "Кулон":  {f:"F = k·q₁q₂/r²", m:"Зарядтар арасындағы электр күші",                 o:"Кулон, 1785",        v:"k=9·10⁹, q — зарядтар (Кл), r — арақашықтық (м)"},
+};
+
+const LEVELS = {beginner:"Бастауыш 🌱",intermediate:"Орта 🔥",advanced:"Жоғары ⚡"};
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let state = {
+  page: "home",
+  mode: "full",
+  level: "beginner",
+  style: "full",
+  messages: [],
+  history: [],
+  input: "",
+  loading: false,
+  nlpData: null,
+  nlpLoading: false,
+  activeTopic: null,
+  currentProblem: null,
+  filterDiff: "Барлығы",
+  showCheckBox: false,
+  userSolution: "",
+  examMode: false,
+  examQ: 0,
+  examResults: [],
+  examTime: 600,
+  examAnswer: "",
+  examFeedback: "",
+  examDone: false,
+  examLoading: false,
+  genTopic: "Гук заңы",
+  genDiff: "Орта",
+  genResult: null,
+  genLoading: false,
+  stats: {total:0,correct:0,level:"beginner",sessions:0,byTopic:{},weak:[]},
+  chartCanvas: null,
+  radarCanvas: null,
+  barChart: null,
+  radarChart: null,
+};
+
+let examTimer = null;
+
+function setState(update){
+  Object.assign(state, typeof update === 'function' ? update(state) : update);
+  render();
+}
+
+// ═══════════════════════════════════════
+// API
+// ═══════════════════════════════════════
+async function callClaude(system, userMsg, history=[]) {
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        model:"claude-sonnet-4-20250514",
+        max_tokens:1000,
+        system,
+        messages:[...history, {role:"user",content:userMsg}],
+      }),
+    });
+    const data = await res.json();
+    return data.content?.map(c=>c.text||"").join("") || "Қате орын алды.";
+  } catch(e) {
+    return "❌ Желі қатесі. Интернет байланысын тексеріңіз.";
+  }
+}
+
+function buildSystem(mode, level, style) {
+  const lvlText = level==="beginner"?"Бастауыш — өте қарапайым тіл, мысалдар":level==="intermediate"?"Орта — стандартты түсіндірме":"Жоғары — терең математикалық талдау";
+  const styleText = style==="short"?"Қысқа және нақты":"Толық және мұғалімдей";
+  let modeText = "";
+  if(mode==="full") modeText=`ТОЛЫҚ ШЕШІМ — мына форматты МІНДЕТТІ ұста:
+
+📋 **ТАЛДАУ**
+• Тақырып: [анықта]
+• Бөлім: [анықта]
+• Қиындық: [Оңай/Орта/Қиын]
+
+📊 **БЕРІЛГЕН / ТАБУ**
+Берілген: [барлық шамалар бірлікпен]
+Табу керек: [не табу керек]
+
+📐 **ФОРМУЛА**
+Негізгі: [формула]
+Неге: [НЕГЕ осы формула]
+Шығу тегі: [қай заңнан]
+
+🔢 **ҚАДАМ-ҚАДАМ ШЕШІМ**
+1-қадам: [нәтиже + неге]
+2-қадам: ...
+
+✅ **ЖАУАП**
+[нәтиже + өлшем бірлік + физикалық мағынасы]
+
+💬 **ТЬЮТОР СҰРАҚТАРЫ**
+Сұрақ 1: [тексеру]
+Сұрақ 2: [тереңдету]`;
+  else if(mode==="hint") modeText="HINT РЕЖИМІ — тек бағыт бер, жауап берме. Қай формула, қай бөлімнен екенін ғана айт.";
+  else if(mode==="check") modeText=`ТЕКСЕРУ РЕЖИМІ:
+✅ немесе ❌ қай қадамда қате
+Қате түрі: формула/есептеу/бірлік/белгі/берілген
+Дұрыс нұсқаны көрсет`;
+  else if(mode==="exam") modeText="ЕМТИХАН: тек ✅ ДҰРЫС немесе ❌ ҚАТЕ + дұрыс жауап";
+  else if(mode==="generate") modeText=`ЕСЕП ГЕНЕРАТОР:
+Мәтін: [қазақша есеп мәтіні, нақты сандармен]
+Берілген: [шамалар]
+Жауап: [дұрыс нәтиже]
+Шешу: [қысқаша жол]`;
+  return `Сен "ФизикаТьютор Pro" — қазақ тілінде физика оқытатын AI тьютор.
+ДЕҢГЕЙ: ${lvlText}
+СТИЛЬ: ${styleText}
+РЕЖИМ: ${modeText}
+ЕРЕЖЕЛЕР: Барлығы қазақша · Өлшем бірліктерді ЖАЗ · Математикалық белгілер: · × ÷ ≈ ² ³ √`;
+}
+
+// ═══════════════════════════════════════
+// STATS UPDATE
+// ═══════════════════════════════════════
+function updateStats(topic, correct) {
+  setState(s => {
+    const bt = {...(s.stats.byTopic||{})};
+    if(!bt[topic]) bt[topic]={correct:0,wrong:0};
+    if(correct) bt[topic].correct++; else bt[topic].wrong++;
+    const total = s.stats.total+1;
+    const cor = s.stats.correct+(correct?1:0);
+    const weak = Object.entries(bt).filter(([,v])=>v.wrong>v.correct).map(([k])=>k);
+    const pct = cor/total;
+    const level = pct>0.8?"advanced":pct>0.5?"intermediate":"beginner";
+    return {stats:{...s.stats,total,correct:cor,byTopic:bt,weak,level,sessions:s.stats.sessions+1}};
+  });
+}
+
+// ═══════════════════════════════════════
+// HTML HELPERS
+// ═══════════════════════════════════════
+function pill(text, color="#f0c040") {
+  return `<span style="display:inline-block;background:${color}18;border:1px solid ${color}35;border-radius:20px;padding:2px 10px;font-size:0.7rem;color:${color};font-family:'JetBrains Mono',monospace;letter-spacing:0.04em;">${text}</span>`;
+}
+function btn(id, text, variant="primary", extra="") {
+  const styles = {
+    primary:`background:linear-gradient(135deg,#b8860b,#f0c040);border:none;color:#06090a;font-weight:700;box-shadow:0 3px 12px rgba(218,165,32,0.3);`,
+    ghost:`background:rgba(218,165,32,0.08);border:1px solid rgba(218,165,32,0.3);color:#f0c040;`,
+    danger:`background:rgba(220,38,38,0.1);border:1px solid rgba(220,38,38,0.3);color:#f87171;`,
+    success:`background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#34d399;`,
+    muted:`background:rgba(10,14,30,0.8);border:1px solid rgba(218,165,32,0.15);color:#6b7fa0;`,
+  };
+  return `<button id="${id}" style="padding:9px 18px;border-radius:8px;font-size:0.85rem;font-family:'Crimson Pro',Georgia,serif;cursor:pointer;${styles[variant]||styles.primary}${extra}">${text}</button>`;
+}
+function card(content, extra="", borderColor="rgba(218,165,32,0.12)") {
+  return `<div style="background:rgba(10,14,30,0.85);border:1px solid ${borderColor};border-radius:14px;padding:1.4rem;${extra}">${content}</div>`;
+}
+function sectionLabel(text) {
+  return `<div style="font-size:0.62rem;color:var(--dim);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;">${text}</div>`;
+}
+
+// ═══════════════════════════════════════
+// FORMAT MESSAGE
+// ═══════════════════════════════════════
+function formatMsg(content) {
+  return content.split("\n").map(line => {
+    if(!line.trim()) return `<div style="height:0.35rem;"></div>`;
+    const bold = line.match(/^\*\*(.*)\*\*$/);
+    if(bold) return `<p style="margin:0.5rem 0 0.2rem;font-weight:700;color:var(--gold);font-size:0.88rem;font-family:'JetBrains Mono',monospace;">${bold[1]}</p>`;
+    if(line.startsWith("✅")) return `<p style="margin:0.2rem 0;color:var(--green);font-weight:600;">${line}</p>`;
+    if(line.startsWith("❌")) return `<p style="margin:0.2rem 0;color:var(--red);font-weight:600;">${line}</p>`;
+    if(line.startsWith("💬")||line.startsWith("🤔")) return `<p style="margin:0.3rem 0;color:var(--cyan);font-style:italic;">${line}</p>`;
+    if(line.startsWith("💡")) return `<p style="margin:0.2rem 0;color:#fbbf24;">${line}</p>`;
+    if(line.startsWith("📋")||line.startsWith("📊")||line.startsWith("📐")||line.startsWith("🔢")) return `<p style="margin:0.5rem 0 0.1rem;color:var(--blue);font-weight:600;">${line}</p>`;
+    if(/^[FIRSUEKPVAT]\s*=\s*/.test(line)) return `<p style="margin:0.15rem 0;font-family:'JetBrains Mono',monospace;color:var(--purple);background:rgba(192,132,252,0.07);padding:2px 8px;border-radius:4px;display:inline-block;">${line}</p>`;
+    return `<p style="margin:0.1rem 0;line-height:1.65;font-size:0.9rem;">${line}</p>`;
+  }).join("");
+}
+
+function renderMessages() {
+  if(state.messages.length===0) {
+    return `<div style="display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:1rem;color:var(--dim);">
+      <div style="font-size:3rem;">⚛️</div>
+      <div style="font-size:1rem;color:var(--muted);">Есеп жазыңыз немесе сол жақтан таңдаңыз</div>
+    </div>`;
+  }
+  return state.messages.map(m => {
+    const isUser = m.role==="user";
+    return `<div style="display:flex;justify-content:${isUser?"flex-end":"flex-start"};margin-bottom:1.2rem;gap:10px;animation:fadeIn 0.3s ease;" class="fade-in">
+      ${!isUser?`<div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#b8860b,#f0c040);display:flex;align-items:center;justify-content:center;font-weight:900;color:#06090a;font-size:1rem;flex-shrink:0;margin-top:4px;">Φ</div>`:""}
+      <div style="max-width:78%;background:${isUser?"linear-gradient(135deg,#1e2d5a,#2a3d7a)":"rgba(10,14,30,0.9)"};border:1px solid ${isUser?"rgba(99,130,220,0.3)":"rgba(218,165,32,0.12)"};border-radius:${isUser?"16px 16px 4px 16px":"4px 16px 16px 16px"};padding:0.85rem 1.1rem;">
+        ${formatMsg(m.content)}
+      </div>
+    </div>`;
+  }).join("") + (state.loading ? `<div style="display:flex;gap:10px;align-items:center;padding:0.5rem 0;">
+    <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#b8860b,#f0c040);display:flex;align-items:center;justify-content:center;font-weight:900;color:#06090a;">Φ</div>
+    <div style="display:flex;gap:5px;">
+      ${[0,1,2].map(i=>`<div style="width:8px;height:8px;border-radius:50%;background:var(--gold);animation:bounce 1.2s ${i*0.15}s ease-in-out infinite;"></div>`).join("")}
+    </div>
+    <span style="color:var(--muted);font-size:0.82rem;font-family:'JetBrains Mono',monospace;">талдануда...</span>
+  </div>` : "");
+}
+
+function renderNLP() {
+  if(state.nlpLoading) return `<div style="background:rgba(10,14,30,0.85);border:1px solid rgba(56,189,248,0.2);border-radius:14px;padding:1rem;margin-bottom:0.75rem;">
+    ${pill("🔬 NLP ТАЛДАУЫ","#38bdf8")} <span style="color:var(--cyan);font-size:0.75rem;font-family:'JetBrains Mono',monospace;margin-left:8px;">анализдеуде...</span>
+  </div>`;
+  if(!state.nlpData) return "";
+  const d = state.nlpData;
+  const dColor = d.difficulty==="Оңай"?"#34d399":d.difficulty==="Орта"?"#fbbf24":"#f87171";
+  return `<div style="background:rgba(10,14,30,0.85);border:1px solid rgba(56,189,248,0.2);border-radius:14px;padding:1rem;margin-bottom:0.75rem;" class="fade-in">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:0.75rem;">${pill("🔬 NLP ТАЛДАУЫ","#38bdf8")}</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.6rem;margin-bottom:0.75rem;">
+      ${[
+        {l:"Бөлім",v:d.section,c:"#818cf8"},
+        {l:"Тақырып",v:d.topic,c:"#f0c040"},
+        {l:"Қиындық",v:d.difficulty,c:dColor},
+        {l:"Түрі",v:d.type,c:"#c084fc"},
+      ].map(x=>`<div style="background:${x.c}10;border:1px solid ${x.c}25;border-radius:8px;padding:0.45rem 0.65rem;">
+        <div style="font-size:0.62rem;color:${x.c}90;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;">${x.l}</div>
+        <div style="font-size:0.82rem;font-weight:700;color:${x.c};">${x.v||"—"}</div>
+      </div>`).join("")}
+    </div>
+    ${d.given?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+      <div style="background:rgba(16,185,129,0.07);border:1px solid rgba(16,185,129,0.2);border-radius:8px;padding:0.55rem 0.75rem;">
+        <div style="font-size:0.62rem;color:#059669;font-family:'JetBrains Mono',monospace;text-transform:uppercase;margin-bottom:3px;">Берілген</div>
+        <div style="font-size:0.82rem;color:#6ee7b7;line-height:1.6;">${d.given}</div>
+      </div>
+      <div style="background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.2);border-radius:8px;padding:0.55rem 0.75rem;">
+        <div style="font-size:0.62rem;color:#d97706;font-family:'JetBrains Mono',monospace;text-transform:uppercase;margin-bottom:3px;">Табу керек</div>
+        <div style="font-size:0.82rem;color:#fde68a;line-height:1.6;">${d.find}</div>
+      </div>
+    </div>`:""}
+  </div>`;
+}
+
+function renderFormula() {
+  if(!state.activeTopic) return "";
+  const key = Object.keys(FORMULA_DB).find(k=>state.activeTopic.includes(k));
+  if(!key) return "";
+  const f = FORMULA_DB[key];
+  return `<div style="background:rgba(10,14,30,0.85);border:1px solid rgba(192,132,252,0.2);border-radius:14px;padding:1rem;margin-bottom:0.75rem;" class="fade-in">
+    <div style="font-size:0.62rem;color:var(--purple);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.6rem;">📐 ФОРМУЛА АНЫҚТАМАСЫ</div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:1.25rem;color:var(--purple);font-weight:700;background:rgba(192,132,252,0.08);padding:0.4rem 0.75rem;border-radius:6px;display:inline-block;margin-bottom:0.5rem;">${f.f}</div>
+    <p style="font-size:0.82rem;color:var(--muted);margin:0.4rem 0;line-height:1.6;">${f.m}</p>
+    <p style="font-size:0.75rem;color:var(--dim);font-family:'JetBrains Mono',monospace;">📜 ${f.o}</p>
+    <p style="font-size:0.75rem;color:var(--cyan);margin-top:3px;">${f.v}</p>
+  </div>`;
+}
+
+// ═══════════════════════════════════════
+// PAGES
+// ═══════════════════════════════════════
+function renderHome() {
+  const feats = [
+    {i:"🔬",t:"NLP Талдауы",d:"Тақырып, бөлім, қиындықты автоматты анықтайды"},
+    {i:"📐",t:"Формула Базасы",d:"Неге сол формула, қайдан шықты — түсіндіреді"},
+    {i:"🔢",t:"Қадам-қадам",d:"Hint / Толық шешім / Тексеру режимдері"},
+    {i:"🔍",t:"Қате Анализі",d:"Формула, есептеу, бірлік, белгі қатесін табады"},
+    {i:"📊",t:"Визуализация",d:"v(t), F(x), Ek/Ep графиктері автоматты шығады"},
+    {i:"🎯",t:"Емтихан Режимі",d:"Таймер, нәтиже, қате талдауы"},
+    {i:"⚗️",t:"Есеп Генераторы",d:"AI тақырып + деңгей бойынша есеп жасайды"},
+    {i:"📈",t:"Прогресс",d:"Статистика, радар диаграмма, әлсіз тақырыптар"},
+    {i:"🧬",t:"Адаптивті",d:"Деңгейге бейімделіп, сұрақтарды қиындатады"},
+  ];
+  return `<div style="padding:3rem 2rem;max-width:1100px;margin:0 auto;">
+    <div style="text-align:center;margin-bottom:4rem;">
+      <div style="display:inline-block;padding:4px 16px;border-radius:20px;background:rgba(218,165,32,0.08);border:1px solid rgba(218,165,32,0.2);font-size:0.72rem;color:var(--gold);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:1.5rem;font-family:'JetBrains Mono',monospace;">Университеттік БӨЖ · Физика тьюторы</div>
+      <h1 style="font-size:clamp(2.5rem,6vw,4.5rem);font-weight:900;line-height:1.05;margin-bottom:1.5rem;background:linear-gradient(135deg,#f5e6a3 0%,#f0c040 40%,#d4a017 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">ФизикаТьютор Pro</h1>
+      <p style="font-size:1.1rem;color:var(--muted);max-width:580px;margin:0 auto 2.5rem;line-height:1.7;">Claude AI негізіндегі интеллектуалды платформа — NLP талдауы, қадам-қадам шешім, қате анализі, визуализация және адаптивті оқыту.</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        ${btn("go-tutor","⚡ Тьюторды іске қос","primary")}
+        ${btn("go-progress","📊 Прогресс","ghost")}
+        ${btn("go-gen","⚗️ Есеп генераторы","muted")}
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:3rem;">
+      ${[{n:"14+",l:"Функция"},{n:"6+",l:"Физика бөлімі"},{n:"3",l:"Оқыту режимі"},{n:"∞",l:"Есеп генераторы"}].map(s=>
+        `<div style="background:rgba(10,14,30,0.85);border:1px solid rgba(218,165,32,0.12);border-radius:14px;padding:1.25rem;text-align:center;">
+          <div style="font-size:1.8rem;font-weight:800;color:var(--gold);font-family:'JetBrains Mono',monospace;">${s.n}</div>
+          <div style="font-size:0.75rem;color:var(--dim);margin-top:4px;">${s.l}</div>
+        </div>`
+      ).join("")}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;">
+      ${feats.map(f=>`<div style="background:rgba(10,14,30,0.85);border:1px solid rgba(218,165,32,0.12);border-radius:14px;padding:1.4rem;transition:border-color 0.2s;" onmouseover="this.style.borderColor='rgba(218,165,32,0.35)'" onmouseout="this.style.borderColor='rgba(218,165,32,0.12)'">
+        <div style="font-size:1.75rem;margin-bottom:0.5rem;">${f.i}</div>
+        <div style="font-size:0.95rem;font-weight:700;color:var(--text);margin-bottom:0.3rem;">${f.t}</div>
+        <div style="font-size:0.8rem;color:var(--dim);line-height:1.6;">${f.d}</div>
+      </div>`).join("")}
+    </div>
+  </div>`;
+}
+
+function renderSidebar() {
+  const modes = [
+    {id:"full",l:"📖 Толық шешім"},
+    {id:"hint",l:"💡 Hint ғана"},
+    {id:"check",l:"🔍 Шешімді тексеру"},
+    {id:"exam",l:"🎯 Емтихан режимі"},
+  ];
+  const filtered = PROBLEMS.filter(p=>state.filterDiff==="Барлығы"||p.diff===state.filterDiff);
+  const dColors = {Оңай:"#34d399",Орта:"#fbbf24",Қиын:"#f87171"};
+
+  return `<div style="background:rgba(6,9,20,0.97);border-right:1px solid rgba(218,165,32,0.1);overflow:auto;padding:1rem;display:flex;flex-direction:column;gap:1rem;height:100%;">
+    ${sectionLabel("Режим")}
+    ${modes.map(m=>`<button id="mode-${m.id}" style="width:100%;text-align:left;padding:7px 10px;border-radius:7px;border:1px solid ${state.mode===m.id?"rgba(218,165,32,0.4)":"transparent"};background:${state.mode===m.id?"rgba(218,165,32,0.08)":"transparent"};color:${state.mode===m.id?"var(--gold)":"var(--muted)"};cursor:pointer;font-size:0.82rem;margin-bottom:3px;font-family:'Crimson Pro',Georgia,serif;">${m.l}</button>`).join("")}
+
+    <div>
+      ${sectionLabel("Деңгей")}
+      ${Object.entries(LEVELS).map(([id,l])=>`<button id="lvl-${id}" style="width:100%;text-align:left;padding:6px 10px;border-radius:7px;border:1px solid ${state.level===id?"rgba(129,140,248,0.4)":"transparent"};background:${state.level===id?"rgba(129,140,248,0.08)":"transparent"};color:${state.level===id?"var(--blue)":"var(--muted)"};cursor:pointer;font-size:0.8rem;margin-bottom:3px;font-family:'Crimson Pro',Georgia,serif;">${l}</button>`).join("")}
+    </div>
+
+    <div>
+      ${sectionLabel("Стиль")}
+      <div style="display:flex;gap:5px;">
+        ${[{id:"short",l:"Қысқа"},{id:"full",l:"Толық"}].map(s=>`<button id="style-${s.id}" style="flex:1;padding:5px 4px;border-radius:6px;font-size:0.75rem;border:1px solid ${state.style===s.id?"rgba(56,189,248,0.4)":"rgba(218,165,32,0.1)"};background:${state.style===s.id?"rgba(56,189,248,0.08)":"transparent"};color:${state.style===s.id?"var(--cyan)":"var(--muted)"};cursor:pointer;font-family:'Crimson Pro',Georgia,serif;">${s.l}</button>`).join("")}
+      </div>
+    </div>
+
+    ${state.mode==="check"?`<button id="show-check" style="width:100%;padding:8px;border-radius:7px;background:rgba(218,165,32,0.08);border:1px solid rgba(218,165,32,0.25);color:var(--gold);cursor:pointer;font-size:0.8rem;font-family:'Crimson Pro',Georgia,serif;">✏️ Шешімді енгіз</button>`:""}
+
+    <div>
+      ${sectionLabel("Қиындық")}
+      <div style="display:flex;gap:4px;">
+        ${["Барлығы","Оңай","Орта","Қиын"].map(d=>`<button id="diff-${d}" style="flex:1;padding:4px 2px;border-radius:5px;font-size:0.68rem;border:1px solid ${state.filterDiff===d?"rgba(218,165,32,0.4)":"rgba(218,165,32,0.1)"};background:transparent;color:${state.filterDiff===d?"var(--gold)":"var(--muted)"};cursor:pointer;font-family:'JetBrains Mono',monospace;">${d}</button>`).join("")}
+      </div>
+    </div>
+
+    ${sectionLabel("Есептер базасы")}
+    <div style="flex:1;overflow:auto;">
+      ${filtered.map(p=>`<button id="prob-${p.id}" style="width:100%;text-align:left;padding:0.55rem 0.7rem;border-radius:8px;border:1px solid rgba(218,165,32,0.1);background:rgba(10,14,30,0.7);color:var(--muted);cursor:pointer;margin-bottom:6px;font-size:0.75rem;line-height:1.5;font-family:'Crimson Pro',Georgia,serif;transition:border-color 0.15s;" onmouseover="this.style.borderColor='rgba(218,165,32,0.35)'" onmouseout="this.style.borderColor='rgba(218,165,32,0.1)'">
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;">${pill(p.topic,"#f0c040")}<span style="font-size:0.65rem;color:${dColors[p.diff]||"#94a3b8"};">${p.diff}</span></div>
+        <div style="color:var(--dim);font-size:0.72rem;">${p.text.slice(0,65)}...</div>
+      </button>`).join("")}
+    </div>
+
+    <button id="new-session" style="padding:9px;border-radius:8px;background:rgba(220,38,38,0.08);border:1px solid rgba(220,38,38,0.25);color:var(--red);cursor:pointer;font-size:0.78rem;font-family:'Crimson Pro',Georgia,serif;">🗑️ Жаңа сессия</button>
+  </div>`;
+}
+
+function renderTutor() {
+  const checkBox = state.showCheckBox && state.mode==="check" ? `
+    <div style="margin:0 1.25rem 0.75rem;padding:1rem;background:rgba(10,14,30,0.95);border:1px solid rgba(251,191,36,0.2);border-radius:12px;">
+      <div style="font-size:0.75rem;color:#fbbf24;margin-bottom:0.5rem;font-family:'JetBrains Mono',monospace;">✏️ ШЕШІМДІ ҚАДАМ-ҚАДАМ ЕНГІЗ:</div>
+      <textarea id="solution-input" rows="5" placeholder="1-қадам: Берілгендер&#10;2-қадам: Формула&#10;3-қадам: Есептеу&#10;4-қадам: Жауап" style="width:100%;padding:0.75rem;border-radius:8px;background:rgba(6,9,20,0.95);border:1px solid rgba(251,191,36,0.15);color:var(--text);font-size:0.88rem;font-family:'Crimson Pro',Georgia,serif;outline:none;resize:vertical;line-height:1.6;">${state.userSolution}</textarea>
+      <div style="display:flex;gap:8px;margin-top:0.5rem;">
+        ${btn("submit-check","🔍 Тексеру","primary","width:calc(100% - 60px);")}
+        ${btn("close-check","✕","danger","padding:9px 15px;")}
+      </div>
+    </div>` : "";
+
+  return `<div style="display:grid;grid-template-columns:280px 1fr;height:calc(100vh - 56px);overflow:hidden;">
+    ${renderSidebar()}
+    <div style="display:flex;flex-direction:column;overflow:hidden;">
+      <div id="analysis-zone" style="padding:0.75rem 1.25rem 0;flex-shrink:0;">
+        ${renderNLP()}
+        ${renderFormula()}
+      </div>
+      <div id="chat-area" style="flex:1;overflow:auto;padding:0.75rem 1.25rem 1rem;">
+        ${renderMessages()}
+      </div>
+      ${checkBox}
+      <div style="padding:0.75rem 1.25rem;border-top:1px solid rgba(218,165,32,0.1);background:rgba(6,9,20,0.95);flex-shrink:0;">
+        <div style="display:flex;gap:8px;align-items:flex-end;">
+          <textarea id="main-input" rows="2" placeholder="${state.mode==="hint"?"Есеп жазыңыз — бағыт аламын...":state.mode==="check"?"Есеп жазыңыз...":"Физика есебін жазыңыз немесе сол жақтан таңдаңыз..."}" style="flex:1;padding:10px 14px;background:rgba(10,14,30,0.9);border:1px solid rgba(218,165,32,0.2);border-radius:10px;color:var(--text);font-size:0.9rem;font-family:'Crimson Pro',Georgia,serif;outline:none;resize:none;line-height:1.5;">${state.input}</textarea>
+          ${btn("send-msg","→","primary","padding:10px 18px;")}
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:0.4rem;">
+          <span style="color:var(--dim);font-size:0.68rem;font-family:'JetBrains Mono',monospace;">Enter — жіберу · Shift+Enter — жаңа жол</span>
+          <span style="color:var(--dim);font-size:0.68rem;font-family:'JetBrains Mono',monospace;">${LEVELS[state.level]}</span>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderExam() {
+  const mins = Math.floor(state.examTime/60), secs = state.examTime%60;
+  const questions = PROBLEMS.slice(0,5);
+
+  if(state.examDone) {
+    const score = state.examResults.filter(r=>r.correct).length;
+    return `<div style="padding:2rem;max-width:700px;margin:0 auto;text-align:center;">
+      <div style="font-size:4rem;margin-bottom:1rem;">${score>=4?"🏆":score>=3?"🥈":"📚"}</div>
+      <h2 style="font-size:2rem;color:var(--gold);margin-bottom:0.5rem;">Емтихан аяқталды!</h2>
+      <div style="font-size:2.5rem;font-weight:700;color:${score>=4?"#34d399":score>=3?"#fbbf24":"#f87171"};font-family:'JetBrains Mono',monospace;margin-bottom:1.5rem;">${score} / ${questions.length}</div>
+      <div style="display:flex;flex-direction:column;gap:0.75rem;margin-bottom:2rem;text-align:left;">
+        ${state.examResults.map((r,i)=>`<div style="background:rgba(10,14,30,0.85);border:1px solid ${r.correct?"rgba(52,211,153,0.2)":"rgba(248,113,113,0.2)"};border-radius:12px;padding:1rem;display:flex;gap:0.75rem;">
+          <span style="font-size:1.2rem;">${r.correct?"✅":"❌"}</span>
+          <div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-bottom:3px;">${r.q.text.slice(0,60)}...</div>
+            <div style="font-size:0.82rem;color:${r.correct?"#34d399":"#f87171"};">${r.feedback.slice(0,100)}</div>
+          </div>
+        </div>`).join("")}
+      </div>
+      ${btn("exam-back","↩ Тьюторға оралу","primary")}
+    </div>`;
+  }
+
+  const q = questions[state.examQ];
+  return `<div style="padding:2rem;max-width:700px;margin:0 auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;">
+      ${pill(`Сұрақ ${state.examQ+1}/${questions.length}`,"#818cf8")}
+      <span style="font-family:'JetBrains Mono',monospace;font-size:1.2rem;font-weight:700;color:${state.examTime<60?"#f87171":"var(--gold)"};">⏱ ${String(mins).padStart(2,"0")}:${String(secs).padStart(2,"0")}</span>
+    </div>
+    <div style="background:rgba(10,14,30,0.85);border:1px solid rgba(218,165,32,0.2);border-radius:14px;padding:1.5rem;margin-bottom:1.5rem;">
+      <div style="display:flex;gap:8px;margin-bottom:0.75rem;">${pill(q.topic,"#f0c040")} ${pill(q.diff,q.diff==="Оңай"?"#34d399":q.diff==="Орта"?"#fbbf24":"#f87171")}</div>
+      <p style="font-size:1rem;line-height:1.7;">${q.text}</p>
+    </div>
+    ${!state.examFeedback ? `
+      <textarea id="exam-answer" rows="4" placeholder="Жауабыңызды жазыңыз..." style="width:100%;padding:0.875rem 1rem;background:rgba(10,14,30,0.9);border:1px solid rgba(218,165,32,0.2);border-radius:10px;color:var(--text);font-size:0.9rem;font-family:'Crimson Pro',Georgia,serif;outline:none;resize:none;margin-bottom:0.75rem;line-height:1.6;">${state.examAnswer}</textarea>
+      <div style="width:100%;">${btn("exam-submit",state.examLoading?"Тексерілуде...":"✓ Жіберу","primary","width:100%;")}</div>
+    ` : `
+      <div style="background:rgba(10,14,30,0.85);border:1px solid ${state.examFeedback.includes("✅")?"rgba(52,211,153,0.2)":"rgba(248,113,113,0.2)"};border-radius:12px;padding:1rem;margin-bottom:1rem;">
+        ${state.examFeedback.split("\n").filter(Boolean).slice(0,6).map(l=>`<p style="margin:0.2rem 0;font-size:0.88rem;color:${l.includes("✅")?"#34d399":l.includes("❌")?"#f87171":"var(--text)"};">${l}</p>`).join("")}
+      </div>
+      ${btn("exam-next",state.examQ>=questions.length-1?"🏆 Нәтижелерді көру":"→ Келесі сұрақ","primary","width:100%;")}
+    `}
+  </div>`;
+}
+
+function renderGenerator() {
+  return `<div style="padding:2rem;max-width:800px;margin:0 auto;">
+    <h2 style="font-size:1.8rem;color:var(--gold);margin-bottom:0.25rem;">⚗️ Есеп Генераторы</h2>
+    <p style="color:var(--muted);margin-bottom:1.5rem;font-size:0.9rem;">AI арқылы жаңа физика есебін жасату</p>
+    <div style="background:rgba(10,14,30,0.85);border:1px solid rgba(218,165,32,0.12);border-radius:14px;padding:1.5rem;margin-bottom:1.5rem;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
+        <div>
+          ${sectionLabel("Тақырып")}
+          <select id="gen-topic" style="width:100%;padding:8px 12px;border-radius:8px;background:rgba(6,9,20,0.9);border:1px solid rgba(218,165,32,0.2);color:var(--text);font-size:0.88rem;outline:none;font-family:'Crimson Pro',Georgia,serif;">
+            ${["Гук заңы","Ом заңы","Ньютон II заңы","Кинематика","Энергия сақталу","Кулон заңы","Жұмыс пен қуат"].map(t=>`<option value="${t}" ${state.genTopic===t?"selected":""}>${t}</option>`).join("")}
+          </select>
+        </div>
+        <div>
+          ${sectionLabel("Деңгей")}
+          <div style="display:flex;gap:6px;">
+            ${["Оңай","Орта","Қиын"].map(d=>`<button id="gen-diff-${d}" style="flex:1;padding:8px 4px;border-radius:8px;font-size:0.8rem;border:1px solid ${state.genDiff===d?"rgba(240,192,64,0.5)":"rgba(218,165,32,0.15)"};background:${state.genDiff===d?"rgba(240,192,64,0.12)":"transparent"};color:${state.genDiff===d?"var(--gold)":"var(--muted)"};cursor:pointer;font-family:'Crimson Pro',Georgia,serif;">${d}</button>`).join("")}
+          </div>
+        </div>
+      </div>
+      ${btn("generate-btn",state.genLoading?"⏳ Генерациялануда...":"⚗️ Жаңа есеп жасату","primary","width:100%;")}
+    </div>
+    ${state.genResult ? `<div style="background:rgba(10,14,30,0.85);border:1px solid rgba(52,211,153,0.2);border-radius:14px;padding:1.5rem;" class="fade-in">
+      <div style="font-size:0.68rem;color:#34d399;margin-bottom:1rem;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:0.08em;">✨ Жаңа есеп сәтті жасалды</div>
+      <div style="color:var(--text);font-size:0.9rem;line-height:1.8;white-space:pre-wrap;">
+        ${state.genResult.split("\n").map(l=>`<p style="margin:0.15rem 0;color:${l.includes("Есеп")||l.includes("Мәтін")?"var(--gold)":l.includes("Жауап")||l.includes("Дұрыс")?"#34d399":l.includes("Берілген")?"var(--cyan)":"var(--text)"};font-weight:${l.includes("Есеп")||l.includes("Берілген")||l.includes("Жауап")?"600":"400"};">${l}</p>`).join("")}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:1rem;">
+        ${btn("gen-to-tutor","📚 Тьютормен шеш","success")}
+        ${btn("gen-again","🔄 Жаңасын жасату","ghost")}
+      </div>
+    </div>` : ""}
+  </div>`;
+}
+
+function renderProgress() {
+  const s = state.stats;
+  const pct = s.total>0 ? Math.round((s.correct/s.total)*100) : 0;
+  const topicEntries = Object.entries(s.byTopic||{});
+
+  return `<div style="padding:2rem;max-width:1000px;margin:0 auto;">
+    <h1 style="font-size:2rem;color:var(--gold);margin-bottom:0.25rem;">📊 Прогресс & Статистика</h1>
+    <p style="color:var(--muted);margin-bottom:2rem;font-size:0.9rem;">Оқыту нәтижелерін бақылау</p>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;">
+      ${[
+        {l:"Барлық есеп",v:s.total,c:"#818cf8",i:"📚"},
+        {l:"Дұрыс",v:s.correct,c:"#34d399",i:"✅"},
+        {l:"Қате",v:s.total-s.correct,c:"#f87171",i:"❌"},
+        {l:"Дұрыс %",v:pct+"%",c:"#f0c040",i:"🎯"},
+      ].map(x=>`<div style="background:rgba(10,14,30,0.85);border:1px solid ${x.c}22;border-radius:14px;padding:1.25rem;text-align:center;">
+        <div style="font-size:1.5rem;margin-bottom:6px;">${x.i}</div>
+        <div style="font-size:1.8rem;font-weight:700;color:${x.c};font-family:'JetBrains Mono',monospace;">${x.v}</div>
+        <div style="font-size:0.72rem;color:var(--dim);margin-top:4px;">${x.l}</div>
+      </div>`).join("")}
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem;">
+      <div style="background:rgba(10,14,30,0.85);border:1px solid rgba(218,165,32,0.12);border-radius:14px;padding:1.5rem;">
+        <div style="font-size:0.75rem;color:var(--blue);margin-bottom:1rem;font-family:'JetBrains Mono',monospace;">ТАҚЫРЫП БОЙЫНША НӘТИЖЕ</div>
+        ${topicEntries.length > 0 ? `<canvas id="bar-chart" height="180"></canvas>` : `<div style="height:180px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:0.9rem;">Есептер шешіңіз</div>`}
+      </div>
+      <div style="background:rgba(10,14,30,0.85);border:1px solid rgba(218,165,32,0.12);border-radius:14px;padding:1.5rem;">
+        <div style="font-size:0.75rem;color:var(--blue);margin-bottom:1rem;font-family:'JetBrains Mono',monospace;">БӨЛІМДЕР ДИАГРАММАСЫ</div>
+        <canvas id="radar-chart" height="180"></canvas>
+      </div>
+    </div>
+
+    ${s.weak && s.weak.length > 0 ? `<div style="background:rgba(10,14,30,0.85);border:1px solid rgba(248,113,113,0.2);border-radius:14px;padding:1.25rem;margin-bottom:1.5rem;">
+      <div style="font-size:0.75rem;color:var(--red);margin-bottom:0.75rem;font-family:'JetBrains Mono',monospace;">⚠️ НАЗАР АУДАРУ КЕРЕК</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">${s.weak.map(t=>pill(t,"#f87171")).join("")}</div>
+    </div>` : ""}
+
+    <div style="background:rgba(10,14,30,0.85);border:1px solid rgba(218,165,32,0.2);border-radius:14px;padding:1.25rem;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-size:0.72rem;color:var(--dim);margin-bottom:4px;font-family:'JetBrains Mono',monospace;">ДЕҢГЕЙ</div>
+        <div style="font-size:1.2rem;font-weight:700;color:var(--gold);">${LEVELS[s.level||"beginner"]}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:0.72rem;color:var(--dim);margin-bottom:4px;">Барлық сессия</div>
+        <div style="font-size:1.2rem;font-weight:700;color:var(--blue);font-family:'JetBrains Mono',monospace;">${s.sessions||0}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════
+// MAIN RENDER
+// ═══════════════════════════════════════
+function render() {
+  const app = document.getElementById("root");
+
+  const navPages = [
+    {id:"home",l:"Басты бет"},
+    {id:"tutor",l:"Тьютор"},
+    {id:"generator",l:"Есеп генераторы"},
+    {id:"progress",l:"Прогресс"},
+  ];
+
+  let content = "";
+  if(state.examMode) content = renderExam();
+  else if(state.page==="home") content = renderHome();
+  else if(state.page==="tutor") content = renderTutor();
+  else if(state.page==="generator") content = renderGenerator();
+  else if(state.page==="progress") content = renderProgress();
+
+  app.innerHTML = `
+    <div style="position:fixed;inset:0;pointer-events:none;z-index:0;">
+      <div style="position:absolute;top:10%;left:15%;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(218,165,32,0.04) 0%,transparent 70%);"></div>
+      <div style="position:absolute;bottom:20%;right:10%;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(99,102,241,0.04) 0%,transparent 70%);"></div>
+    </div>
+    <nav style="position:sticky;top:0;z-index:200;background:rgba(6,9,20,0.96);backdrop-filter:blur(24px);border-bottom:1px solid rgba(218,165,32,0.15);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:56px;">
+      <div style="display:flex;align-items:center;gap:10px;font-size:1.15rem;font-weight:700;color:var(--gold);">
+        <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#b8860b,#f0c040);display:flex;align-items:center;justify-content:center;color:#06090a;font-weight:900;font-size:1rem;">Φ</div>
+        ФизикаТьютор Pro
+      </div>
+      <div style="display:flex;gap:4px;">
+        ${navPages.map(p=>`<button id="nav-${p.id}" style="padding:5px 14px;border-radius:6px;border:1px solid ${state.page===p.id&&!state.examMode?"rgba(218,165,32,0.5)":"transparent"};background:${state.page===p.id&&!state.examMode?"rgba(218,165,32,0.1)":"transparent"};color:${state.page===p.id&&!state.examMode?"var(--gold)":"var(--muted)"};cursor:pointer;font-size:0.82rem;font-weight:500;font-family:'JetBrains Mono',monospace;">${p.l}</button>`).join("")}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--dim);">${state.stats.total} есеп · ${LEVELS[state.stats.level||"beginner"]}</span>
+        <div style="width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 6px #34d399;"></div>
+      </div>
+    </nav>
+    <div style="position:relative;z-index:1;">${content}</div>`;
+
+  attachEvents();
+
+  // Charts
+  if(state.page==="progress") {
+    setTimeout(()=>{
+      const topicEntries = Object.entries(state.stats.byTopic||{});
+      if(topicEntries.length > 0) {
+        const bc = document.getElementById("bar-chart");
+        if(bc) {
+          if(state.barChart) state.barChart.destroy();
+          state.barChart = new Chart(bc, {
+            type:"bar",
+            data:{
+              labels: topicEntries.map(([k])=>k.slice(0,8)),
+              datasets:[
+                {label:"Дұрыс",data:topicEntries.map(([,v])=>v.correct),backgroundColor:"rgba(52,211,153,0.7)",borderRadius:4},
+                {label:"Қате",data:topicEntries.map(([,v])=>v.wrong),backgroundColor:"rgba(248,113,113,0.7)",borderRadius:4},
+              ],
+            },
+            options:{
+              responsive:true, maintainAspectRatio:false,
+              plugins:{legend:{labels:{color:"#6b7fa0",font:{size:11}}}},
+              scales:{
+                x:{ticks:{color:"#4b5980",font:{size:10}},grid:{color:"rgba(255,255,255,0.04)"}},
+                y:{ticks:{color:"#4b5980",font:{size:10}},grid:{color:"rgba(255,255,255,0.04)"}},
+              },
+            },
+          });
+        }
+      }
+
+      const rc = document.getElementById("radar-chart");
+      if(rc) {
+        if(state.radarChart) state.radarChart.destroy();
+        const bt = state.stats.byTopic||{};
+        state.radarChart = new Chart(rc, {
+          type:"radar",
+          data:{
+            labels:["Механика","Электр","Энергия","Динамика","Кинематика"],
+            datasets:[{
+              label:"Нәтиже",
+              data:[bt["Ньютон II заңы"]?.correct||0, bt["Ом заңы"]?.correct||0, bt["Энергия"]?.correct||0, bt["Кинематика"]?.correct||0, bt["Гук заңы"]?.correct||0],
+              backgroundColor:"rgba(240,192,64,0.12)",
+              borderColor:"#f0c040",
+              borderWidth:2,
+              pointBackgroundColor:"#f0c040",
+            }],
+          },
+          options:{
+            responsive:true, maintainAspectRatio:false,
+            plugins:{legend:{display:false}},
+            scales:{r:{ticks:{color:"#4b5980",font:{size:9},backdropColor:"transparent"},grid:{color:"rgba(218,165,32,0.1)"},pointLabels:{color:"#6b7fa0",font:{size:10}}}},
+          },
+        });
+      }
+    }, 50);
+  }
+
+  // Scroll chat to bottom
+  if(state.page==="tutor") {
+    setTimeout(()=>{
+      const ca = document.getElementById("chat-area");
+      if(ca) ca.scrollTop = ca.scrollHeight;
+    },50);
+  }
+}
+
+// ═══════════════════════════════════════
+// EVENTS
+// ═══════════════════════════════════════
+function attachEvents() {
+  // Nav
+  ["home","tutor","generator","progress"].forEach(id=>{
+    const el = document.getElementById(`nav-${id}`);
+    if(el) el.onclick = ()=>setState({page:id, examMode:false});
+  });
+
+  // Home buttons
+  const gt = document.getElementById("go-tutor");
+  if(gt) gt.onclick = ()=>setState({page:"tutor"});
+  const gp = document.getElementById("go-progress");
+  if(gp) gp.onclick = ()=>setState({page:"progress"});
+  const gg = document.getElementById("go-gen");
+  if(gg) gg.onclick = ()=>setState({page:"generator"});
+
+  // Modes
+  ["full","hint","check","exam"].forEach(id=>{
+    const el = document.getElementById(`mode-${id}`);
+    if(el) el.onclick = ()=>{
+      if(id==="exam"){ startExam(); }
+      else setState({mode:id, showCheckBox:false});
+    };
+  });
+
+  // Levels
+  Object.keys(LEVELS).forEach(id=>{
+    const el = document.getElementById(`lvl-${id}`);
+    if(el) el.onclick = ()=>setState({level:id});
+  });
+
+  // Style
+  ["short","full"].forEach(id=>{
+    const el = document.getElementById(`style-${id}`);
+    if(el) el.onclick = ()=>setState({style:id});
+  });
+
+  // Diff filter
+  ["Барлығы","Оңай","Орта","Қиын"].forEach(d=>{
+    const el = document.getElementById(`diff-${d}`);
+    if(el) el.onclick = ()=>setState({filterDiff:d});
+  });
+
+  // Problems
+  PROBLEMS.forEach(p=>{
+    const el = document.getElementById(`prob-${p.id}`);
+    if(el) el.onclick = ()=>{
+      setState({input:p.text, currentProblem:p});
+      if(state.mode==="check") setState({showCheckBox:true});
+      const mi = document.getElementById("main-input");
+      if(mi) mi.value = p.text;
+    };
+  });
+
+  // Show check box
+  const sc = document.getElementById("show-check");
+  if(sc) sc.onclick = ()=>setState({showCheckBox:!state.showCheckBox});
+
+  // Close check box
+  const cc = document.getElementById("close-check");
+  if(cc) cc.onclick = ()=>setState({showCheckBox:false});
+
+  // Submit check
+  const subCheck = document.getElementById("submit-check");
+  if(subCheck) subCheck.onclick = ()=>{
+    const sol = document.getElementById("solution-input")?.value||"";
+    if(!sol.trim()) return;
+    submitSolution(sol);
+  };
+
+  // Main input
+  const mi = document.getElementById("main-input");
+  if(mi) {
+    mi.value = state.input;
+    mi.oninput = e => { state.input = e.target.value; };
+    mi.onkeydown = e => {
+      if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); sendMsg(); }
+    };
+  }
+
+  // Send
+  const sm = document.getElementById("send-msg");
+  if(sm) sm.onclick = sendMsg;
+
+  // New session
+  const ns = document.getElementById("new-session");
+  if(ns) ns.onclick = ()=>setState({messages:[{role:"assistant",content:"Жаңа сессия! Есеп жазыңыз немесе сол жақтан таңдаңыз."}],history:[],nlpData:null,activeTopic:null,showCheckBox:false,input:""});
+
+  // Exam
+  const eb = document.getElementById("exam-back");
+  if(eb) eb.onclick = ()=>setState({examMode:false, page:"tutor"});
+
+  const ea = document.getElementById("exam-answer");
+  if(ea) { ea.value = state.examAnswer; ea.oninput = e=>{ state.examAnswer = e.target.value; }; }
+
+  const es = document.getElementById("exam-submit");
+  if(es) es.onclick = submitExamAnswer;
+
+  const en = document.getElementById("exam-next");
+  if(en) en.onclick = nextExamQ;
+
+  // Generator
+  const genTopic = document.getElementById("gen-topic");
+  if(genTopic) { genTopic.value = state.genTopic; genTopic.onchange = e=>setState({genTopic:e.target.value}); }
+
+  ["Оңай","Орта","Қиын"].forEach(d=>{
+    const el = document.getElementById(`gen-diff-${d}`);
+    if(el) el.onclick = ()=>setState({genDiff:d});
+  });
+
+  const genBtn = document.getElementById("generate-btn");
+  if(genBtn) genBtn.onclick = generateProblem;
+
+  const gtt = document.getElementById("gen-to-tutor");
+  if(gtt) gtt.onclick = ()=>setState({page:"tutor", input:state.genResult||""});
+
+  const ga = document.getElementById("gen-again");
+  if(ga) ga.onclick = generateProblem;
+}
+
+// ═══════════════════════════════════════
+// ACTIONS
+// ═══════════════════════════════════════
+async function sendMsg() {
+  const input = state.input.trim() || document.getElementById("main-input")?.value?.trim()||"";
+  if(!input || state.loading) return;
+
+  setState({messages:[...state.messages,{role:"user",content:input}], input:"", loading:true});
+
+  // NLP
+  if(state.mode==="full"||state.mode==="hint") {
+    setState({nlpLoading:true, nlpData:null});
+    try {
+      const sys = `Физика есебін JSON форматында классификациялашы. ТІКЕЛЕЙ JSON (markdown жоқ):
+{"section":"бөлім","topic":"тақырып","difficulty":"Оңай/Орта/Қиын","type":"есептеу","given":"берілгендер","find":"не табу керек"}`;
+      const res = await callClaude(sys, input);
+      const clean = res.replace(/```json|```/g,"").trim();
+      const parsed = JSON.parse(clean);
+      setState({nlpData:parsed, activeTopic:parsed.topic, nlpLoading:false});
+    } catch { setState({nlpData:{section:"Физика",topic:input.split(" ")[0],difficulty:"Орта",type:"есептеу",given:"—",find:"—"},nlpLoading:false}); }
+  }
+
+  const sys = buildSystem(state.mode, state.level, state.style);
+  const reply = await callClaude(sys, input, state.history);
+  setState(s=>({
+    messages:[...s.messages,{role:"assistant",content:reply}],
+    history:[...s.history,{role:"user",content:input},{role:"assistant",content:reply}],
+    loading:false,
+  }));
+
+  if(state.currentProblem) updateStats(state.currentProblem.topic, true);
+}
+
+async function submitSolution(sol) {
+  const prob = state.currentProblem;
+  const text = `Есеп: ${prob?.text||"(есеп)"}\nОқушының шешімі:\n${sol}\n${prob?`Дұрыс жауап: ${prob.answer}`:""}`;
+  setState({showCheckBox:false, userSolution:"", messages:[...state.messages,{role:"user",content:`Менің шешімім:\n${sol}`}], loading:true});
+  const sys = buildSystem("check", state.level, state.style);
+  const reply = await callClaude(sys, text, []);
+  const correct = reply.includes("✅");
+  if(prob) updateStats(prob.topic, correct);
+  setState(s=>({messages:[...s.messages,{role:"assistant",content:reply}], loading:false}));
+}
+
+function startExam() {
+  if(examTimer) clearInterval(examTimer);
+  setState({examMode:true, examQ:0, examResults:[], examTime:600, examAnswer:"", examFeedback:"", examDone:false, examLoading:false});
+  examTimer = setInterval(()=>{
+    if(state.examTime<=1){ clearInterval(examTimer); setState({examDone:true}); return; }
+    setState(s=>({examTime:s.examTime-1}));
+  }, 1000);
+}
+
+async function submitExamAnswer() {
+  const answer = state.examAnswer.trim() || document.getElementById("exam-answer")?.value?.trim()||"";
+  if(!answer || state.examLoading) return;
+  setState({examLoading:true});
+  const q = PROBLEMS[state.examQ];
+  const sys = buildSystem("exam","intermediate","short");
+  const fb = await callClaude(sys, `Есеп: ${q.text}\nОқушы жауабы: ${answer}\nДұрыс жауап: ${q.answer}`);
+  const correct = fb.includes("✅")||fb.includes("дұрыс")||fb.includes("Дұрыс");
+  setState(s=>({
+    examResults:[...s.examResults,{q,answer,feedback:fb,correct}],
+    examFeedback:fb,
+    examLoading:false,
+  }));
+  updateStats(q.topic, correct);
+}
+
+function nextExamQ() {
+  const questions = PROBLEMS.slice(0,5);
+  if(state.examQ >= questions.length-1) { if(examTimer) clearInterval(examTimer); setState({examDone:true}); return; }
+  setState({examQ:state.examQ+1, examAnswer:"", examFeedback:""});
+}
+
+async function generateProblem() {
+  if(state.genLoading) return;
+  setState({genLoading:true, genResult:null});
+  const sys = buildSystem("generate","intermediate","full");
+  const res = await callClaude(sys, `Тақырып: ${state.genTopic}\nДеңгей: ${state.genDiff}\nЖаңа есеп жасашы.`);
+  setState({genResult:res, genLoading:false});
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+setState({messages:[{role:"assistant",content:"Сәлем! Мен ФизикаТьютор Pro — физика тьюторыңмын.\n\n**Бастау үшін:**\n• Есеп мәтінін жазыңыз\n• Немесе сол жақтан дайын есеп таңдаңыз\n\n✅ Толық қадам-қадам шешім\n✅ NLP арқылы автоматты талдау\n✅ Қате анализі және визуализация\n✅ Диалогтық тьютор сұрақтары"}]});
+</script>
+</body>
+</html>
